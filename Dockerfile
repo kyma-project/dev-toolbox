@@ -2,6 +2,7 @@ FROM alpine:3.24.1
 
 ARG ISTIO_VERSION=1.28.1
 ARG SMCTL_VERSION=v1.12.3
+ARG KREW_VERSION=v0.5.0
 ARG TARGETOS
 ARG TARGETARCH
 
@@ -41,7 +42,9 @@ RUN apk add --no-cache \
 # https://krew.sigs.k8s.io/docs/user-guide/setup/install/
 RUN set -x; TMPDIR="$(mktemp -d)"; cd ${TMPDIR} && \
     KREW="krew-${TARGETOS}_${TARGETARCH}" && \
-    curl -fsSLO "https://github.com/kubernetes-sigs/krew/releases/latest/download/${KREW}.tar.gz" && \
+    curl -fsSLO "https://github.com/kubernetes-sigs/krew/releases/download/${KREW_VERSION}/${KREW}.tar.gz" && \
+    curl -fsSLO "https://github.com/kubernetes-sigs/krew/releases/download/${KREW_VERSION}/${KREW}.tar.gz.sha256" && \
+    echo "$(cat "${KREW}.tar.gz.sha256")  ${KREW}.tar.gz" | sha256sum -c - && \
     tar zxvf "${KREW}.tar.gz" && \
     ./"${KREW}" install krew && \
     rm -r ${TMPDIR}
