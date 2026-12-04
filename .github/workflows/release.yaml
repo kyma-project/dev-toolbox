@@ -46,7 +46,7 @@ jobs:
         shell: bash
   build:
     needs: create-tag
-    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main
+    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@94b1142003ce35e2cefc0ba4abaac6c1ded03f9b # main
     with:
       name: dev-toolbox
       dockerfile: Dockerfile
