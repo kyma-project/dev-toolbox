@@ -1,0 +1,43 @@
+name: Lint Dockerfile Security
+
+on: [pull_request]
+
+jobs:
+  lint-dockerfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
+      - name: Check for forbidden Dockerfile patterns
+        run: |
+          python3 - <<'PYEOF'
+          import re, sys
+
+          with open('Dockerfile') as f:
+              content = f.read()
+
+          # Join continuation lines so each RUN block is a single logical line
+          flat = re.sub(r'\\\n[ \t]*', ' ', content)
+
+          errors = []
+          for lineno, line in enumerate(flat.splitlines(), 1):
+              # curl piped to sh/bash without checksum verification in the same RUN block
+              if re.search(r'\bcurl\b.*\|[ \t]*(ba)?sh\b', line):
+                  if not re.search(r'\bsha256sum\b|\bsha512sum\b|\bgpg\b.*--verify|\bcosign\b', line):
+                      errors.append(
+                          f"::error file=Dockerfile,line={lineno}::"
+                          f"curl piped to sh/bash without checksum verification — "
+                          f"download, verify sha256sum, then execute"
+                      )
+              # raw.githubusercontent.com referencing a mutable branch path
+              if re.search(r'raw\.githubusercontent\.com/[^\s\'"]*?/refs/heads/', line):
+                  errors.append(
+                      f"::error file=Dockerfile,line={lineno}::"
+                      f"raw.githubusercontent.com with /refs/heads/ — "
+                      f"pin to a release tag or commit SHA instead"
+                  )
+
+          for e in errors:
+              print(e)
+
+          sys.exit(1 if errors else 0)
+          PYEOF

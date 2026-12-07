@@ -3,6 +3,7 @@ FROM alpine:3.24.1
 ARG ISTIO_VERSION=1.28.1
 ARG SMCTL_VERSION=v1.12.3
 ARG KREW_VERSION=v0.5.0
+ARG KYMA_VERSION=3.5.0
 ARG TARGETOS
 ARG TARGETARCH
 
@@ -57,14 +58,25 @@ RUN kubectl krew install oidc-login
 
 # Install istioctl
 # https://istio.io/latest/docs/setup/getting-started/#download
-RUN ISTIO_VERSION=${ISTIO_VERSION} curl -L https://istio.io/downloadIstio | sh - && \
-    mv istio-${ISTIO_VERSION}/bin/istioctl /usr/local/bin/ && \
-    rm -rf istio-${ISTIO_VERSION} && \
+RUN ISTIO_ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" && \
+    ISTIO_TMPDIR="$(mktemp -d)" && \
+    curl -fsSL "https://github.com/istio/istio/releases/download/${ISTIO_VERSION}/istioctl-${ISTIO_VERSION}-linux-${ISTIO_ARCH}.tar.gz" -o "${ISTIO_TMPDIR}/istioctl.tar.gz" && \
+    curl -fsSL "https://github.com/istio/istio/releases/download/${ISTIO_VERSION}/istioctl-${ISTIO_VERSION}-linux-${ISTIO_ARCH}.tar.gz.sha256" -o "${ISTIO_TMPDIR}/istioctl.sha256" && \
+    EXPECTED="$(awk '{print $1}' "${ISTIO_TMPDIR}/istioctl.sha256")" && \
+    echo "${EXPECTED}  ${ISTIO_TMPDIR}/istioctl.tar.gz" | sha256sum -c - && \
+    tar -xzf "${ISTIO_TMPDIR}/istioctl.tar.gz" -C /usr/local/bin istioctl && \
+    rm -rf "${ISTIO_TMPDIR}" && \
     istioctl version --remote=false
 
 # Install kyma cli
 # https://kyma-project.io/#/cli/user/README?id=install-kyma-cli
-RUN curl -sL "https://raw.githubusercontent.com/kyma-project/cli/refs/heads/main/hack/install_cli_latest.sh" | sh - && \
+RUN KYMA_ARCH="$(uname -m | sed 's/aarch64/arm64/')" && \
+    KYMA_TMPDIR="$(mktemp -d)" && \
+    curl -fsSL "https://github.com/kyma-project/cli/releases/download/${KYMA_VERSION}/kyma_Linux_${KYMA_ARCH}.tar.gz" -o "${KYMA_TMPDIR}/kyma.tar.gz" && \
+    curl -fsSL "https://github.com/kyma-project/cli/releases/download/${KYMA_VERSION}/checksums.txt" -o "${KYMA_TMPDIR}/checksums.txt" && \
+    grep "kyma_Linux_${KYMA_ARCH}.tar.gz" "${KYMA_TMPDIR}/checksums.txt" | awk -v f="${KYMA_TMPDIR}/kyma.tar.gz" '{print $1 "  " f}' | sha256sum -c - && \
+    tar -xzf "${KYMA_TMPDIR}/kyma.tar.gz" -C /usr/local/bin kyma && \
+    rm -rf "${KYMA_TMPDIR}" && \
     kyma version
 
 # Install modulectl
