@@ -22,7 +22,7 @@ jobs:
 
   build:
     needs: select-environment
-    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@94b1142003ce35e2cefc0ba4abaac6c1ded03f9b # main
+    uses: kyma-project/test-infra/.github/workflows/image-builder.yml@main # must track main; image-builder requires @main and breaks (GCP OIDC/secret 403) when pinned to a SHA
     with:
       name: dev-toolbox
       dockerfile: Dockerfile
