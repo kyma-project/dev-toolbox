@@ -4,6 +4,7 @@ ARG ISTIO_VERSION=1.28.1
 ARG SMCTL_VERSION=v1.12.3
 ARG KREW_VERSION=v0.5.0
 ARG KYMA_VERSION=3.5.0
+ARG MODULECTL_VERSION=3.5.0
 ARG TARGETOS
 ARG TARGETARCH
 
@@ -82,7 +83,7 @@ RUN KYMA_ARCH="$(uname -m | sed 's/aarch64/arm64/')" && \
 # Install modulectl
 # https://github.com/kyma-project/modulectl?tab=readme-ov-file#installation
 RUN VERSION_SUFFIX="$(uname -m | sed -e 's/amd64//' -e 's/x86_64//' -e 's/arm64/-arm/' -e 's/aarch64/-arm/')" && \
-    curl -Lv "https://github.com/kyma-project/modulectl/releases/latest/download/modulectl-${TARGETOS}${VERSION_SUFFIX}" -o /usr/local/bin/modulectl && \
+    curl -Lv "https://github.com/kyma-project/modulectl/releases/download/${MODULECTL_VERSION}/modulectl-${TARGETOS}${VERSION_SUFFIX}" -o /usr/local/bin/modulectl && \
     chmod +x /usr/local/bin/modulectl && \
     modulectl version
 
